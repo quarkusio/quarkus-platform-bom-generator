@@ -51,8 +51,8 @@
     <assertj.version>3.27.7</assertj.version>
     <commons-text.version>1.15.0</commons-text.version>
     <gradle-tooling.version>9.1.0</gradle-tooling.version>
-    <quarkus.version>3.40.1.2</quarkus.version>
-    <quarkus-jgit.version>3.7.0</quarkus-jgit.version>
+    <quarkus.version>4.0.2</quarkus.version>
+    <quarkus-jgit.version>4.0.0</quarkus-jgit.version>
     <jgit.version>7.8.1.202611041320-r</jgit.version>
     <json-unit-assertj.version>3.2.7</json-unit-assertj.version>
     <junit.jupiter.version>5.10.2</junit.jupiter.version>
