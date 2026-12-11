@@ -6,12 +6,10 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeType;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.quarkus.bom.platform.PlatformMemberConfig;
 import io.quarkus.bootstrap.BootstrapConstants;
 import io.quarkus.maven.dependency.ArtifactCoords;
 import io.quarkus.maven.dependency.ArtifactKey;
-import io.quarkus.registry.catalog.CatalogMapperHelper;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -58,7 +56,7 @@ public class MareteConfigMojo extends AbstractMojo {
     @Parameter(required = true, defaultValue = "true", property = "curateUniqueArtifactsExceptions")
     boolean curateUniqueArtifactsExceptions = true;
 
-    private ObjectMapper mapper = CatalogMapperHelper.initMapper(new ObjectMapper(new YAMLFactory()));
+    private ObjectMapper mapper = YamlConfigMapper.newMapper();
     private Map<ArtifactKey, Set<String>> artifactVersions;
 
     @Override

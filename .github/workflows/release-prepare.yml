@@ -19,3 +19,4 @@ jobs:
     secrets: inherit
     with:
       skip_tests: true
+      java_version: 21

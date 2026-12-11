@@ -5,11 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.quarkus.bom.platform.PlatformMemberConfig;
 import io.quarkus.bom.platform.ProjectDependencyFilterConfig;
 import io.quarkus.maven.dependency.ArtifactCoords;
-import io.quarkus.registry.catalog.CatalogMapperHelper;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -42,7 +40,7 @@ public class PncBuildConfigMojo extends AbstractMojo {
     @Parameter
     PlatformConfig platformConfig;
 
-    private ObjectMapper mapper = CatalogMapperHelper.initMapper(new ObjectMapper(new YAMLFactory()));
+    private ObjectMapper mapper = YamlConfigMapper.newMapper();
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {

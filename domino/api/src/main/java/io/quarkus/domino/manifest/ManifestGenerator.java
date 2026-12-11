@@ -192,7 +192,7 @@ public class ManifestGenerator {
                     coords.getGroupId(),
                     coords.getArtifactId(),
                     coords.getVersion(),
-                    qualifiers, null));
+                    qualifiers, null).canonicalize());
         } catch (MalformedPackageURLException e) {
             throw new RuntimeException("Failed to generate Purl for " + coords.toCompactCoords(), e);
         }
