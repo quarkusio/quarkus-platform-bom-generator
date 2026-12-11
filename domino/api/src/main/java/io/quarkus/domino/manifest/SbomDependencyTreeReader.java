@@ -1,10 +1,9 @@
 package io.quarkus.domino.manifest;
 
-import com.github.packageurl.MalformedPackageURLException;
-import com.github.packageurl.PackageURL;
 import io.quarkus.domino.DependencyTreeVisitor;
 import io.quarkus.domino.scm.ScmRevision;
 import io.quarkus.maven.dependency.ArtifactCoords;
+import io.quarkus.sbom.Purl;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -88,10 +87,10 @@ class SbomDependencyTreeReader {
 
         private DepVisit(Component c) {
             this.c = c;
-            final PackageURL purl;
+            final Purl purl;
             try {
-                purl = new PackageURL(c.getPurl());
-            } catch (MalformedPackageURLException e) {
+                purl = Purl.parse(c.getPurl());
+            } catch (RuntimeException e) {
                 throw new RuntimeException("Bad PURL " + c.getPurl(), e);
             }
             purl.getQualifiers().getOrDefault("type", ArtifactCoords.TYPE_JAR);

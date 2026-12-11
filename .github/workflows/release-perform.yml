@@ -26,6 +26,7 @@ jobs:
     secrets: inherit
     with:
       version: ${{github.event.inputs.tag || github.ref_name}}
+      java_version: 21
 
   upload-domino-jar:
     name: Upload domino.jar to the GitHub release

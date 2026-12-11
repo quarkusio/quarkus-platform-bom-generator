@@ -2,8 +2,6 @@ package io.quarkus.bom.decomposer.maven.platformgen;
 
 import static io.quarkus.bom.decomposer.maven.util.Utils.newModel;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.bom.PomSource;
 import io.quarkus.bom.decomposer.BomDecomposerException;
 import io.quarkus.bom.decomposer.DecomposedBom;
@@ -131,6 +129,9 @@ import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResolutionException;
 import org.eclipse.aether.util.artifact.JavaScopes;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 @Mojo(name = "generate-platform-project", defaultPhase = LifecyclePhase.INITIALIZE, requiresDependencyCollection = ResolutionScope.NONE)
 public class GeneratePlatformProjectMojo extends AbstractMojo {
@@ -3034,7 +3035,7 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
             final JsonNode descriptorNode;
             try (BufferedReader reader = Files.newBufferedReader(jsonPath)) {
                 descriptorNode = CatalogMapperHelper.mapper().readTree(reader);
-            } catch (IOException e1) {
+            } catch (IOException | JacksonException e1) {
                 throw new MojoExecutionException("Failed to deserialize " + jsonPath, e1);
             }
             final JsonNode metadata = descriptorNode.get("metadata");
@@ -3050,9 +3051,9 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
                             final String pluginGroupId = pluginCoords.getGroupId().equals(ModelUtils.getGroupId(pom))
                                     ? "${project.groupId}"
                                     : pluginCoords.getGroupId();
-                            jo.replace("maven-plugin-groupId", jo.textNode(pluginGroupId));
+                            jo.replace("maven-plugin-groupId", jo.stringNode(pluginGroupId));
                             jo.replace("maven-plugin-version",
-                                    jo.textNode(getDependencyVersion(pom, pluginCoords)));
+                                    jo.stringNode(getDependencyVersion(pom, pluginCoords)));
                         }
                     }
                 }
@@ -3079,7 +3080,7 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
                 metadata = overrides.putObject("metadata");
             }
             final ObjectNode on = (ObjectNode) metadata;
-            on.set(LAST_BOM_UPDATE, on.textNode("${" + MEMBER_LAST_BOM_UPDATE_PROP + "}"));
+            on.set(LAST_BOM_UPDATE, on.stringNode("${" + MEMBER_LAST_BOM_UPDATE_PROP + "}"));
 
             final List<String> extensionGroupIds = member.getExtensionGroupIds();
             if (!extensionGroupIds.isEmpty()) {
