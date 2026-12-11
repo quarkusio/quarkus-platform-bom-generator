@@ -2599,7 +2599,13 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
         if (value == null || !value.contains("${")) {
             return value;
         }
-        final Properties effectiveProperties = project.getProperties();
+        // user properties (-D) take precedence over POM properties, which is how Maven interpolates
+        // the plugin configuration the coordinates are compared against
+        final Properties effectiveProperties = new Properties();
+        effectiveProperties.putAll(project.getProperties());
+        if (session != null) {
+            effectiveProperties.putAll(session.getUserProperties());
+        }
         final StringBuilder sb = new StringBuilder();
         int i = 0;
         while (i < value.length()) {
