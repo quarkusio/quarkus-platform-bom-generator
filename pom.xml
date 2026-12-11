@@ -55,7 +55,6 @@
     <quarkus-jgit.version>4.0.0</quarkus-jgit.version>
     <jgit.version>7.8.1.202611041320-r</jgit.version>
     <json-unit-assertj.version>3.2.7</json-unit-assertj.version>
-    <packageurl-java.version>1.5.0</packageurl-java.version>
     <junit.jupiter.version>5.10.2</junit.jupiter.version>
     <smallrye-beanbag.version>1.7.0</smallrye-beanbag.version>
     <xom.version>1.4.6</xom.version>
@@ -110,11 +109,6 @@
         <groupId>io.quarkus</groupId>
         <artifactId>quarkus-platform-bom-generator</artifactId>
         <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.github.package-url</groupId>
-        <artifactId>packageurl-java</artifactId>
-        <version>${packageurl-java.version}</version>
       </dependency>
       <dependency>
         <groupId>io.smallrye.beanbag</groupId>

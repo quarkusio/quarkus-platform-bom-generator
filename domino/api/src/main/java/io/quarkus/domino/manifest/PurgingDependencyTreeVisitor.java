@@ -1,7 +1,5 @@
 package io.quarkus.domino.manifest;
 
-import com.github.packageurl.MalformedPackageURLException;
-import com.github.packageurl.PackageURL;
 import io.quarkus.domino.DependencyTreeVisitor;
 import io.quarkus.domino.processor.ExecutionContext;
 import io.quarkus.domino.processor.NodeProcessor;
@@ -9,13 +7,13 @@ import io.quarkus.domino.processor.ParallelTreeProcessor;
 import io.quarkus.domino.processor.TaskResult;
 import io.quarkus.domino.scm.ScmRevision;
 import io.quarkus.maven.dependency.ArtifactCoords;
+import io.quarkus.sbom.Purl;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReadWriteLock;
@@ -196,7 +194,7 @@ public class PurgingDependencyTreeVisitor implements DependencyTreeVisitor {
         private List<ArtifactCoords> linkedDeps;
         private List<VisitedComponentImpl> linkedParents;
         private String bomRef;
-        private PackageURL purl;
+        private Purl purl;
         private boolean purged;
 
         private VisitedComponentImpl(long index, VisitedComponentImpl parent, DependencyVisit visit) {
@@ -336,7 +334,7 @@ public class PurgingDependencyTreeVisitor implements DependencyTreeVisitor {
         }
 
         @Override
-        public PackageURL getPurl() {
+        public Purl getPurl() {
             return purl == null ? purl = PurgingDependencyTreeVisitor.getPurl(coords) : purl;
         }
 
@@ -435,19 +433,11 @@ public class PurgingDependencyTreeVisitor implements DependencyTreeVisitor {
                 && c1.getGroupId().equals(c2.getGroupId());
     }
 
-    static PackageURL getPurl(ArtifactCoords coords) {
-        final TreeMap<String, String> qualifiers = new TreeMap<>();
-        qualifiers.put("type", coords.getType());
-        if (!coords.getClassifier().isEmpty()) {
-            qualifiers.put("classifier", coords.getClassifier());
-        }
+    static Purl getPurl(ArtifactCoords coords) {
         try {
-            return new PackageURL(PackageURL.StandardTypes.MAVEN,
-                    coords.getGroupId(),
-                    coords.getArtifactId(),
-                    coords.getVersion(),
-                    qualifiers, null);
-        } catch (MalformedPackageURLException e) {
+            return Purl.maven(coords.getGroupId(), coords.getArtifactId(), coords.getVersion(), coords.getType(),
+                    coords.getClassifier());
+        } catch (RuntimeException e) {
             throw new RuntimeException("Failed to generate Purl for " + coords.toCompactCoords(), e);
         }
     }
