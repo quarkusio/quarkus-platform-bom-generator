@@ -2569,42 +2569,44 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
         if (pomPropsByValues != null) {
             return pomPropsByValues;
         }
-        final Map<String, String> result = new HashMap<>();
+        final Map<String, String> propsByName = new HashMap<>();
+        putProperties(project.getOriginalModel().getProperties(), propsByName);
+        for (Profile p : project.getActiveProfiles()) {
+            putProperties(p.getProperties(), propsByName);
+        }
+        if (session != null) {
+            for (Map.Entry<?, ?> prop : session.getUserProperties().entrySet()) {
+                propsByName.computeIfPresent(prop.getKey().toString(),
+                        (k, v) -> prop.getValue().toString());
+            }
+        }
+        final Map<String, String> result = new HashMap<>(propsByName.size());
         // a value shared by more than one property does not identify a property
         final Set<String> sharedValues = new HashSet<>(0);
-        mapProjectProperties(project.getOriginalModel().getProperties(), result, sharedValues);
-        for (Profile p : project.getActiveProfiles()) {
-            mapProjectProperties(p.getProperties(), result, sharedValues);
+        for (Map.Entry<String, String> prop : propsByName.entrySet()) {
+            final String name = prop.getKey();
+            final String value = prop.getValue();
+            if (sharedValues.contains(value)) {
+                continue;
+            }
+            final String previous = result.putIfAbsent(value, name);
+            if (previous != null) {
+                result.remove(value);
+                sharedValues.add(value);
+            }
         }
         return pomPropsByValues = result;
     }
 
-    private static void mapProjectProperties(Properties props, Map<String, String> propsByValues,
-            Set<String> sharedValues) {
+    private static void putProperties(Properties props, Map<String, String> propsByName) {
         for (Map.Entry<?, ?> prop : props.entrySet()) {
-            final String name = prop.getKey().toString();
-            final String value = prop.getValue().toString();
-            if (sharedValues.contains(value)) {
-                continue;
-            }
-            final String previous = propsByValues.putIfAbsent(value, name);
-            if (previous != null && !previous.equals(name)) {
-                propsByValues.remove(value);
-                sharedValues.add(value);
-            }
+            propsByName.put(prop.getKey().toString(), prop.getValue().toString());
         }
     }
 
-    private String interpolate(String value) {
+    private static String interpolate(String value, Properties effectiveProperties) {
         if (value == null || !value.contains("${")) {
             return value;
-        }
-        // user properties (-D) take precedence over POM properties, which is how Maven interpolates
-        // the plugin configuration the coordinates are compared against
-        final Properties effectiveProperties = new Properties();
-        effectiveProperties.putAll(project.getProperties());
-        if (session != null) {
-            effectiveProperties.putAll(session.getUserProperties());
         }
         final StringBuilder sb = new StringBuilder();
         int i = 0;
@@ -2684,6 +2686,13 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
         if (configCoords.isEmpty()) {
             return configVersionProps = result;
         }
+        // user properties (-D) take precedence over POM properties, which is how Maven interpolates
+        // the plugin configuration the coordinates are compared against
+        final Properties effectiveProperties = new Properties();
+        effectiveProperties.putAll(project.getProperties());
+        if (session != null) {
+            effectiveProperties.putAll(session.getUserProperties());
+        }
         for (String line : pomLines()) {
             final int propStart = line.indexOf("${");
             if (propStart < 0) {
@@ -2696,7 +2705,7 @@ public class GeneratePlatformProjectMojo extends AbstractMojo {
                 continue;
             }
             final String rawCoords = line.substring(coordsStart + 1, coordsEnd);
-            final ArtifactCoords coords = configCoords.get(interpolate(rawCoords));
+            final ArtifactCoords coords = configCoords.get(interpolate(rawCoords, effectiveProperties));
             if (coords == null) {
                 continue;
             }

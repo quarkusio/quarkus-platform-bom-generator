@@ -180,6 +180,27 @@ class GeneratePlatformProjectMojoTest {
         assertEquals("1.1.3", testArtifactVersion(mojo, "io.smallrye.certs", "1.1.3"));
     }
 
+    /**
+     * When the property holding the version is overridden on the command line (e.g.
+     * -Dquarkus.version=3.0.0-SNAPSHOT) while a configured artifact uses an alias of it
+     * (quarkus-bom.version=${quarkus.version}), the property holding the version must still be
+     * preferred over the alias.
+     */
+    @Test
+    void prefersOverriddenPropertyHoldingTheVersionOverAnAliasOfIt() throws Exception {
+        var mojo = newMojo(
+                Map.of("quarkus.version", "1.1.3", "quarkus-bom.version", "${quarkus.version}"),
+                Map.of("quarkus.version", "1.1.3", "quarkus-bom.version", "3.0.0-SNAPSHOT"),
+                List.of("<bom>io.quarkus:quarkus-bom:${quarkus-bom.version}</bom>"),
+                member("io.quarkus:quarkus-bom:3.0.0-SNAPSHOT"));
+        Properties userProperties = new Properties();
+        userProperties.setProperty("quarkus.version", "3.0.0-SNAPSHOT");
+        mojo.session = new MavenSession(null, null,
+                new DefaultMavenExecutionRequest().setUserProperties(userProperties), null);
+
+        assertEquals("${quarkus.version}", testArtifactVersion(mojo, "io.quarkus", "3.0.0-SNAPSHOT"));
+    }
+
     private static PlatformMemberConfig member(String... coords) {
         var member = new PlatformMemberConfig();
         member.setBom(coords[0]);
