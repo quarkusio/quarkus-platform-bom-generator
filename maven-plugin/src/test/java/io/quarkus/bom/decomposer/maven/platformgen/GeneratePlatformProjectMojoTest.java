@@ -11,6 +11,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import org.apache.maven.execution.DefaultMavenExecutionRequest;
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
 import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
@@ -154,6 +157,27 @@ class GeneratePlatformProjectMojoTest {
                 member("io.quarkus:quarkus-bom:1.1.3"));
 
         assertEquals("${quarkus.version}", testArtifactVersion(mojo, "io.quarkus", "1.1.3"));
+    }
+
+    /**
+     * A version property overridden on the command line, e.g. -Dquarkus-flow.version=3.0.0-SNAPSHOT,
+     * is applied by Maven to the platform configuration but not to the project properties, which keep
+     * the value declared in the POM. The configured artifact coordinates must still be recognized,
+     * otherwise the property is no longer attributed to its groupId and an unrelated artifact that
+     * happens to share the POM value ends up expressed with it.
+     */
+    @Test
+    void attributesAPropertyOverriddenOnTheCommandLineToItsGroupId() throws Exception {
+        var mojo = newMojo(Map.of("quarkus-flow.version", "1.1.3"),
+                List.of("<bom>io.quarkiverse.flow:quarkus-flow-bom:${quarkus-flow.version}</bom>"),
+                // as Maven interpolates the plugin configuration with the user property
+                member("io.quarkiverse.flow:quarkus-flow-bom:3.0.0-SNAPSHOT"));
+        Properties userProperties = new Properties();
+        userProperties.setProperty("quarkus-flow.version", "3.0.0-SNAPSHOT");
+        mojo.session = new MavenSession(null, null,
+                new DefaultMavenExecutionRequest().setUserProperties(userProperties), null);
+
+        assertEquals("1.1.3", testArtifactVersion(mojo, "io.smallrye.certs", "1.1.3"));
     }
 
     private static PlatformMemberConfig member(String... coords) {
