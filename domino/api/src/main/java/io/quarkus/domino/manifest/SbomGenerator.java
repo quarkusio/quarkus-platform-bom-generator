@@ -250,7 +250,7 @@ public class SbomGenerator {
         c.setGroup(coords.getGroupId());
         c.setName(coords.getArtifactId());
         c.setVersion(coords.getVersion());
-        c.setPurl(visited.getPurl());
+        c.setPurl(visited.getPurl().toString());
         c.setBomRef(visited.getBomRef());
 
         if (calculateHashes) {

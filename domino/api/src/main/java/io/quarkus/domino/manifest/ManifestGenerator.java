@@ -1,7 +1,5 @@
 package io.quarkus.domino.manifest;
 
-import com.github.packageurl.MalformedPackageURLException;
-import com.github.packageurl.PackageURL;
 import io.quarkus.bom.resolver.EffectiveModelResolver;
 import io.quarkus.bootstrap.resolver.maven.BootstrapMavenException;
 import io.quarkus.bootstrap.resolver.maven.MavenArtifactResolver;
@@ -21,7 +19,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
-import java.util.TreeMap;
 import java.util.function.Consumer;
 import org.apache.maven.model.MailingList;
 import org.apache.maven.model.Model;
@@ -182,20 +179,7 @@ public class ManifestGenerator {
         c.setGroup(coords.getGroupId());
         c.setName(coords.getArtifactId());
         c.setVersion(coords.getVersion());
-        final TreeMap<String, String> qualifiers = new TreeMap<>();
-        qualifiers.put("type", coords.getType());
-        if (!coords.getClassifier().isEmpty()) {
-            qualifiers.put("classifier", coords.getClassifier());
-        }
-        try {
-            c.setPurl(new PackageURL(PackageURL.StandardTypes.MAVEN,
-                    coords.getGroupId(),
-                    coords.getArtifactId(),
-                    coords.getVersion(),
-                    qualifiers, null));
-        } catch (MalformedPackageURLException e) {
-            throw new RuntimeException("Failed to generate Purl for " + coords.toCompactCoords(), e);
-        }
+        c.setPurl(PurgingDependencyTreeVisitor.getPurl(coords).toString());
 
         final List<Property> props = new ArrayList<>(2);
         addProperty(props, "package:type", "maven");
