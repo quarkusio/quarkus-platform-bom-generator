@@ -31,8 +31,12 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import javax.inject.Inject;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
+import org.apache.maven.model.building.DefaultModelBuildingRequest;
+import org.apache.maven.model.building.ModelProblem;
+import org.apache.maven.model.validation.ModelValidator;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
@@ -183,6 +187,9 @@ public class GeneratePlatformDescriptorJsonMojo extends AbstractMojo {
 
     @Component
     QuarkusWorkspaceProvider bootstrapProvider;
+
+    @Inject
+    ModelValidator modelValidator;
 
     MavenArtifactResolver resolver;
 
@@ -410,6 +417,7 @@ public class GeneratePlatformDescriptorJsonMojo extends AbstractMojo {
                     extension = mergeObject(extension, extOverride);
                 }
             }
+            validateCoords(extension.getArtifact(), artifact);
             platformJson.addExtension(extension);
 
             if (!skipCategoryCheck) {
@@ -778,6 +786,31 @@ public class GeneratePlatformDescriptorJsonMojo extends AbstractMojo {
         }
         debug("Adding Quarkus extension %s", object.getArtifact());
         return object;
+    }
+
+    void validateCoords(ArtifactCoords coords, Artifact artifact) throws MojoExecutionException {
+        final Model model = new Model();
+        // the version of the POM format required by the validator
+        model.setModelVersion("4.0.0");
+        model.setGroupId(coords.getGroupId());
+        model.setArtifactId(coords.getArtifactId());
+        model.setVersion(coords.getVersion());
+        final List<String> errors = validateModel(model);
+        if (!errors.isEmpty()) {
+            throw new MojoExecutionException("Extension " + artifact + " has malformed artifact coordinates "
+                    + coords.toCompactCoords() + " in its " + BootstrapConstants.QUARKUS_EXTENSION_FILE_NAME + ": "
+                    + String.join(" ", errors));
+        }
+    }
+
+    private List<String> validateModel(Model model) {
+        final List<String> errors = new ArrayList<>();
+        modelValidator.validateEffectiveModel(model, new DefaultModelBuildingRequest(), problem -> {
+            if (problem.getSeverity() != ModelProblem.Severity.WARNING) {
+                errors.add(problem.getMessage());
+            }
+        });
+        return errors;
     }
 
     private String extensionId(Extension extObject) {
